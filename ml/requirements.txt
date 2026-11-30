@@ -1,6 +1,6 @@
-# Python ML / training / export pipeline
-# Exact versions pinned later.
-numpy
-scipy
-# scikit-learn or equivalent for classical models
-# onnx or tflite converters once target is chosen
+numpy>=1.24
+scipy>=1.10
+# Add later when authorized data and model choice exist:
+# scikit-learn
+# onnx
+# tensorflow or torch (for export only)

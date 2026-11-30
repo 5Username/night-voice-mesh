@@ -4,9 +4,24 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-# Placeholder. Real targets will be added once MCU family is selected.
-# Examples of crates that may appear later: embedded-hal, embassy, rustfft or microfft, etc.
+# Target: ESP32-C3 via embassy-esp / esp-hal ecosystem.
+# Exact versions will be pinned once the full embassy stack is integrated.
+# Placeholder structure so the crate is valid and ready for `cargo build --target riscv32imc-unknown-none-elf`
+
+embedded-hal = "1.0"
+nb = "1.1"
+heapless = "0.8"
+
+# When targeting real hardware, typical additions:
+# embassy-executor, embassy-time, embassy-sync
+# esp-hal, esp-backtrace, esp-println
+# microfft or similar for lightweight spectral features
+# sx126x or equivalent LoRa driver
 
 [profile.release]
 opt-level = "s"
 lto = true
+codegen-units = 1
+
+[profile.dev]
+opt-level = 1
