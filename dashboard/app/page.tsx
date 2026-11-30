@@ -1,44 +1,31 @@
 import { listEvents } from "../lib/store";
+import EventMap from "./components/EventMap";
 
 export default async function Home() {
-  // In production the page should also be behind auth or use a server action with key.
-  // For scaffold we show structure; real deployments must protect this route.
-  const events = await listEvents(30).catch(() => []);
+  // NOTE: For any non-dev deployment this page must be protected
+  // (middleware, server-side session, or require API key via a login gate).
+  const events = await listEvents(50).catch(() => []);
+
+  const mapEvents = events.map((e) => ({
+    id: e.id,
+    node_id: e.node_id,
+    class: e.class,
+    confidence: e.confidence,
+    timestamp: e.timestamp,
+    lat: e.lat,
+    lon: e.lon,
+  }));
 
   return (
     <main style={{ padding: "1.5rem", fontFamily: "system-ui", maxWidth: 1100, margin: "0 auto" }}>
       <h1>Night-Voice Mesh — Operator Dashboard</h1>
       <p style={{ color: "#444" }}>
-        Metadata-only. No audio endpoints. High-confidence events only.
+        Metadata-only. No audio. Auth required on API. Protect this page in production.
       </p>
 
-      <section style={{ marginTop: "1.5rem" }}>
-        <h2>Map (simple)</h2>
-        <div
-          id="map"
-          style={{
-            height: 360,
-            background: "#e8f0e8",
-            border: "1px solid #ccc",
-            borderRadius: 8,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#555",
-            position: "relative",
-          }}
-        >
-          {/* Placeholder map surface. Replace with Leaflet / MapLibre when ready. */}
-          <div style={{ textAlign: "center" }}>
-            <div>Event map surface</div>
-            <div style={{ fontSize: 14, marginTop: 8 }}>
-              {events.filter((e) => e.lat != null && e.lon != null).length} located events
-            </div>
-            <div style={{ fontSize: 12, marginTop: 4, color: "#777" }}>
-              Integrate Leaflet or MapLibre + OpenStreetMap tiles in next iteration
-            </div>
-          </div>
-        </div>
+      <section style={{ marginTop: "1.25rem" }}>
+        <h2>Event Map</h2>
+        <EventMap events={mapEvents} />
       </section>
 
       <section style={{ marginTop: "1.5rem" }}>
@@ -49,11 +36,11 @@ export default async function Home() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: "left", borderBottom: "2px solid #ddd" }}>
-                <th style={{ padding: 6 }}>Time</th>
+                <th style={{ padding: 6 }}>Time (UTC)</th>
                 <th style={{ padding: 6 }}>Node</th>
                 <th style={{ padding: 6 }}>Class</th>
                 <th style={{ padding: 6 }}>Conf</th>
-                <th style={{ padding: 6 }}>Loc</th>
+                <th style={{ padding: 6 }}>Location</th>
               </tr>
             </thead>
             <tbody>
@@ -67,7 +54,7 @@ export default async function Home() {
                   <td style={{ padding: 6 }}>{(e.confidence * 100).toFixed(0)}%</td>
                   <td style={{ padding: 6 }}>
                     {e.lat != null && e.lon != null
-                      ? `${e.lat.toFixed(3)}, ${e.lon.toFixed(3)}`
+                      ? `${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`
                       : "—"}
                   </td>
                 </tr>
@@ -75,15 +62,6 @@ export default async function Home() {
             </tbody>
           </table>
         )}
-      </section>
-
-      <section style={{ marginTop: "2rem", fontSize: 13, color: "#666" }}>
-        <strong>Security notes</strong>
-        <ul>
-          <li>API requires NVM_API_KEY (timing-safe)</li>
-          <li>Audio / PCM / waveform fields are rejected</li>
-          <li>Store prefers Vercel KV when KV_REST_API_* env vars are set</li>
-        </ul>
       </section>
     </main>
   );

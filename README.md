@@ -4,21 +4,27 @@ Privacy-preserving solar-powered acoustic event mesh for authorized community se
 
 **No continuous audio. Metadata only. Open by design.**
 
-## Hardware baseline
-ESP32-C3 · INMP441 · SX1262 LoRa
+## Hardware
+ESP32-C3 · INMP441 · SX1262
 
-## Cycle 5 status
-- Rust: embassy-executor + esp-hal dependencies, blink task, I2S/analysis task structure
-- Dashboard: @vercel/kv support, simple map surface, hardened auth
-- Hardware: KiCad project stub + footprint assignment table
-- DTN: custody ACK, multi-hop scoring, unit tests
-- Security/privacy review document published
+## Cycle 6 status
+- Full Leaflet map (OpenStreetMap) + event table
+- SX1262 driver structure with airtime estimate + duty-cycle guard hooks
+- Expanded KiCad schematic sheets plan + PCB outline
+- API: rate limiting, body size limit, structured audit logging
+- Security/privacy review updated
+
+## Quick start (dashboard)
+```bash
+cd dashboard
+npm install
+NVM_API_KEY=devkey npm run dev
+```
 
 ## Docs
 - [Architecture](docs/architecture.md)
 - [Privacy & Dual-Use](docs/privacy-and-dual-use.md)
 - [Security & Privacy Review](docs/security-privacy-review.md)
-- [Roadmap](docs/roadmap.md)
 
 ## License
 See LICENSE.

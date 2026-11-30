@@ -1,47 +1,23 @@
-# Security & Privacy Review — Cycle 5
+# Security & Privacy Review — Updated Cycle 6
 
-**Scope:** Current repository state (firmware scaffold, mesh DTN, operator API, hardware netlist).
-**Date:** 2026-11-30
-**Status:** Living document. Not a formal third-party audit.
+## New controls added this cycle
+- Fixed-window rate limiting on API (per key / IP hash)
+- Hard request body size limit (metadata-scale only)
+- Structured audit log (status, action, truncated key hash, IP hash)
+- Leaflet map is client-side and displays only metadata already stored
+- Dashboard page carries explicit production-protection warning
 
-## Privacy Controls (Technical)
+## Prior controls (still in force)
+- No raw audio path
+- API rejects audio-like fields
+- Timing-safe API key verification, fail-closed
+- Night-mode sampling gate
+- Non-semantic feature vectors
+- Open design for external audit
 
-| Control | Status | Notes |
-|---------|--------|-------|
-| Raw audio never leaves node | Enforced by design | Analysis window is short and zeroed after use |
-| No continuous streaming endpoint | Present | None exists in firmware, mesh, or API |
-| Metadata-only packets | Present | Class, confidence, short non-invertible features |
-| Voice-activity class non-semantic | Present | Highest confidence threshold; no ASR / speaker ID |
-| API rejects audio-like fields | Present | Explicit 400 on audio/pcm/waveform/samples/spectrogram |
-| Night-mode gating | Scaffold | Reduces sampling outside intended hours |
-| Operator dashboard has no media player | Present | Map + table of metadata only |
-
-## Authentication & API Hardening
-
-| Control | Status | Notes |
-|---------|--------|-------|
-| API key required | Present | Fail-closed unless NVM_ALLOW_INSECURE=1 |
-| Timing-safe compare | Present | crypto.timingSafeEqual |
-| Bearer + X-Api-Key | Present | |
-| Optional IP hashing | Present | One-way, salted |
-| Durable store interface | Present | Vercel KV preferred |
-
-## Dual-Use & Procedural
-
-- Intended use restricted to authorized community security / research / open hardware.
-- Covert personal surveillance is out of scope and prohibited by project charter.
-- Open repository enables independent review.
-- Residual risk of any acoustic sensor remains; mitigations are technical + procedural + transparency.
-
-## Open Items / Recommendations
-
-1. Replace in-memory fallback with mandatory durable store for any non-dev deployment.
-2. Add rate limiting and request-size limits on the API.
-3. Complete formal third-party privacy review before field trials.
-4. Publish model cards and feature definitions once a real classifier exists.
-5. Document physical security of nodes (tamper evidence, placement policy).
-6. Ensure LoRa airtime and duty-cycle comply with local radio regulations.
-
-## Conclusion of this pass
-
-The architecture continues to meet the original privacy-by-design mandate. No continuous audio path or semantic speech processing has been introduced. Further hardening and external review are required before any operational deployment.
+## Remaining recommendations
+1. Move rate limiter and audit log to durable store (Upstash / KV).
+2. Add Next.js middleware or proper session auth for the dashboard UI itself.
+3. Complete third-party privacy review before field pilots.
+4. Measure and enforce real regional LoRa duty-cycle limits in firmware.
+5. Physical node hardening and placement policy documentation.
