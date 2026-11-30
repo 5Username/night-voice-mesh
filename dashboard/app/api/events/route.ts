@@ -1,37 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-
-// In-memory store for scaffold. Replace with Vercel KV / Postgres / Turso later.
-// Metadata only — never audio.
-
-type EventRecord = {
-  id: string;
-  node_id: string;
-  class: string;
-  confidence: number;
-  timestamp: number;
-  feature_summary?: number[];
-  received_at: number;
-};
-
-const globalStore = globalThis as unknown as { __nvm_events?: EventRecord[] };
-if (!globalStore.__nvm_events) {
-  globalStore.__nvm_events = [];
-}
-const events = globalStore.__nvm_events;
-
-function checkAuth(req: NextRequest): boolean {
-  const key = process.env.NVM_API_KEY;
-  if (!key) {
-    // Dev mode: allow if no key configured (document this risk)
-    return true;
-  }
-  const header = req.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : header;
-  return token === key;
-}
+import { verifyApiKey, extractBearer, hashIp } from "../../../lib/auth";
+import { insertEvent, listEvents, EventRecord } from "../../../lib/store";
 
 export async function POST(req: NextRequest) {
-  if (!checkAuth(req)) {
+  const key = extractBearer(req);
+  if (!verifyApiKey(key)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -47,47 +20,43 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Explicit rejection of anything that looks like audio
-  if (body.audio || body.pcm || body.waveform || body.samples) {
+  // Hard reject any audio-like fields
+  if (body.audio || body.pcm || body.waveform || body.samples || body.spectrogram) {
     return NextResponse.json(
-      { error: "audio payloads are not accepted" },
+      { error: "audio payloads are not accepted by design" },
       { status: 400 }
     );
   }
 
-  const record: EventRecord = {
-    id: `${body.node_id}-${body.timestamp || Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}`,
-    node_id: String(body.node_id),
-    class: String(body.class),
-    confidence: Number(body.confidence),
-    timestamp: Number(body.timestamp) || Math.floor(Date.now() / 1000),
-    feature_summary: Array.isArray(body.feature_summary)
-      ? body.feature_summary.map(Number)
-      : undefined,
-    received_at: Date.now(),
-  };
-
-  events.push(record);
-  // Keep only recent events in the scaffold store
-  if (events.length > 500) {
-    events.splice(0, events.length - 500);
+  const conf = Number(body.confidence);
+  if (conf < 0 || conf > 1) {
+    return NextResponse.json({ error: "confidence must be 0..1" }, { status: 400 });
   }
 
-  return NextResponse.json({ ok: true, id: record.id });
+  const rec: EventRecord = {
+    id: `${body.node_id}-${body.timestamp || Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    node_id: String(body.node_id).slice(0, 64),
+    class: String(body.class).slice(0, 32),
+    confidence: conf,
+    timestamp: Number(body.timestamp) || Math.floor(Date.now() / 1000),
+    feature_summary: Array.isArray(body.feature_summary)
+      ? body.feature_summary.slice(0, 8).map(Number)
+      : undefined,
+    received_at: Date.now(),
+    source_ip_hash: hashIp(req.headers.get("x-forwarded-for") || req.ip || null),
+  };
+
+  await insertEvent(rec);
+  return NextResponse.json({ ok: true, id: rec.id });
 }
 
 export async function GET(req: NextRequest) {
-  if (!checkAuth(req)) {
+  const key = extractBearer(req);
+  if (!verifyApiKey(key)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  // Return newest first, limited
-  const limit = Math.min(
-    Number(req.nextUrl.searchParams.get("limit")) || 50,
-    200
-  );
-  const sorted = [...events].sort((a, b) => b.received_at - a.received_at);
-  return NextResponse.json({ events: sorted.slice(0, limit) });
+  const limit = Math.min(Number(req.nextUrl.searchParams.get("limit")) || 50, 200);
+  const events = await listEvents(limit);
+  return NextResponse.json({ events });
 }

@@ -9,24 +9,23 @@
 - **No continuous audio streaming. Raw audio never leaves the node.**
 - Open hardware + open source by design
 
-## Locked Hardware Baseline (firmware target)
+## Locked Hardware Baseline
 - MCU: **ESP32-C3**
 - MEMS mic: **INMP441** (I2S)
 - Radio: **SX1262** LoRa
 
-## Repository Layout
-- `firmware/` — Rust `no_std` edge firmware (DSP, classifier, night gate, radio client)
-- `mesh-relay/` — Go DTN store-and-forward + simple peer protocol
-- `ml/` — Python feature extraction + future training/export
-- `dashboard/` — TypeScript Next.js operator surface (Vercel)
-- `hardware/` — Schematic & enclosure notes
-- `docs/` — Architecture, privacy/dual-use, roadmap, BOM
+## Current Status (Cycle 4)
+- Rust: embassy-style skeleton, I2S mic contract, SX1262 metadata TX serialization
+- Go: DTN queue + protocol with unit tests and a small simulation binary
+- Dashboard: API-key auth (timing-safe), audio rejection, pluggable store interface
+- Hardware: text netlist + symbol/pin intent for the locked platform
+- ML: non-semantic feature extraction script (synthetic data only)
 
-## Status
-Cycle 3 scaffold with concrete hardware target and expanded implementations across all layers. Still pre-measurement; no performance claims.
-
-## Privacy & Dual-Use
-See [docs/privacy-and-dual-use.md](docs/privacy-and-dual-use.md).
+## Quick Links
+- [Architecture](docs/architecture.md)
+- [Privacy & Dual-Use](docs/privacy-and-dual-use.md)
+- [BOM / Hardware](docs/bom-candidates.md)
+- [Roadmap](docs/roadmap.md)
 
 ## License
-See LICENSE. Final terms to support both open-source software and open-hardware goals.
+See LICENSE.

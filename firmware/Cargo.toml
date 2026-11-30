@@ -4,19 +4,22 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-# Target: ESP32-C3 via embassy-esp / esp-hal ecosystem.
-# Exact versions will be pinned once the full embassy stack is integrated.
-# Placeholder structure so the crate is valid and ready for `cargo build --target riscv32imc-unknown-none-elf`
-
 embedded-hal = "1.0"
 nb = "1.1"
 heapless = "0.8"
+byteorder = { version = "1.5", default-features = false }
 
-# When targeting real hardware, typical additions:
-# embassy-executor, embassy-time, embassy-sync
-# esp-hal, esp-backtrace, esp-println
-# microfft or similar for lightweight spectral features
-# sx126x or equivalent LoRa driver
+# Embassy / ESP32-C3 stack (versions are indicative; pin exact ones during bring-up)
+# embassy-executor = { version = "0.6", features = ["task-arena-size-32768"] }
+# embassy-time = { version = "0.3", features = ["generic-queue-8"] }
+# embassy-sync = "0.6"
+# esp-hal = { version = "0.21", features = ["esp32c3", "async"] }
+# esp-backtrace = { version = "0.14", features = ["esp32c3", "panic-handler", "exception-handler", "println"] }
+# esp-println = { version = "0.12", features = ["esp32c3"] }
+# embedded-io-async = "0.6"
+
+# Lightweight DSP helpers (add when needed)
+# microfft = "0.5"
 
 [profile.release]
 opt-level = "s"
@@ -25,3 +28,7 @@ codegen-units = 1
 
 [profile.dev]
 opt-level = 1
+
+# Target note:
+# cargo build --target riscv32imc-unknown-none-elf
+# Requires espup / probe-rs / embassyc toolchain setup.

@@ -1,17 +1,17 @@
 # Phased Roadmap
 
-Phase 0 — Project charter, privacy/dual-use statement, repo skeleton, initial BOM research (current).
+Phase 0 — Charter, privacy/dual-use, repo skeleton.
 
-Phase 1 — Minimal Rust DSP on a development board: impulse detection + basic energy features. Metadata serial output only.
+Phase 1 — Minimal Rust DSP + metadata output.
 
-Phase 2 — On-device classifier pipeline + confidence gating. Feature set frozen and documented.
+Phase 2 — On-device classifier + confidence gating.
 
-Phase 3 — Go DTN mesh between a small number of nodes. Store-and-forward of metadata packets.
+Phase 3 — Go DTN mesh + store-and-forward.
 
-Phase 4 — Solar + enclosure mechanical prototype. Night-mode logic. Power budgeting (measurements, not claims).
+Phase 4 — Solar/enclosure notes + night-mode.
 
-Phase 5 — Vercel operator dashboard (metadata ingestion, map/timeline, node health).
+**Phase 5 (current direction)** — Deep firmware bring-up (embassy-esp, I2S, SX1262 TX), durable operator API, KiCad netlist, DTN tests/simulation.
 
-Phase 6 — Open-hardware release candidate + invitation for independent privacy/dual-use review.
+Phase 6 — Open-hardware release candidate + external privacy review.
 
-No performance numbers, detection rates, ranges, or power figures are claimed until measured under controlled and authorized conditions.
+No performance, detection-rate, range, or power figures are claimed until measured under authorized conditions.
