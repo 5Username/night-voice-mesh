@@ -14,18 +14,11 @@ export async function POST(req: NextRequest) {
   }
 
   if (!body.node_id || !body.class || typeof body.confidence !== "number") {
-    return NextResponse.json(
-      { error: "missing required metadata fields" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "missing required metadata fields" }, { status: 400 });
   }
 
-  // Hard reject any audio-like fields
   if (body.audio || body.pcm || body.waveform || body.samples || body.spectrogram) {
-    return NextResponse.json(
-      { error: "audio payloads are not accepted by design" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "audio payloads are not accepted by design" }, { status: 400 });
   }
 
   const conf = Number(body.confidence);
@@ -43,7 +36,9 @@ export async function POST(req: NextRequest) {
       ? body.feature_summary.slice(0, 8).map(Number)
       : undefined,
     received_at: Date.now(),
-    source_ip_hash: hashIp(req.headers.get("x-forwarded-for") || req.ip || null),
+    source_ip_hash: hashIp(req.headers.get("x-forwarded-for") || null),
+    lat: typeof body.lat === "number" ? body.lat : undefined,
+    lon: typeof body.lon === "number" ? body.lon : undefined,
   };
 
   await insertEvent(rec);
@@ -55,7 +50,6 @@ export async function GET(req: NextRequest) {
   if (!verifyApiKey(key)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-
   const limit = Math.min(Number(req.nextUrl.searchParams.get("limit")) || 50, 200);
   const events = await listEvents(limit);
   return NextResponse.json({ events });

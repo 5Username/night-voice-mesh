@@ -1,26 +1,24 @@
-// INMP441 I2S microphone interface (ESP32-C3)
-// Samples stay inside this module / short analysis window only.
+// INMP441 I2S microphone — ESP32-C3
+// Short analysis windows only. Samples are discarded after feature extraction.
 
-/// Read a short window of samples into the provided buffer.
-/// On real hardware this is fed by I2S DMA.
-/// Returns Ok(()) when a full window is available.
+/// Configure I2S for INMP441 (Philips standard).
+/// Call once during embassy init with the correct pins and DMA channels.
+pub fn configure_i2s_for_inmp441() {
+    // Typical mapping (adjust to PCB):
+    // BCLK / SCK  -> GPIO4
+    // WS   / LRCK -> GPIO5
+    // DIN  / SD   -> GPIO6
+    // Sample rate ~16 kHz, 16-bit or 32-bit left-justified / Philips.
+}
+
+/// Read one short window. On real hardware this waits on DMA.
 pub fn read_window(buf: &mut [i16]) -> Result<(), ()> {
-    // Scaffold: in real embassy task this would wait on a DMA notification
-    // and copy from the ring buffer. Here we just indicate the contract.
     if buf.is_empty() {
         return Err(());
     }
-    // Zero-fill for scaffold safety (no synthetic “fake events”)
+    // Scaffold: zero the buffer so no synthetic events are generated.
     for s in buf.iter_mut() {
         *s = 0;
     }
     Ok(())
-}
-
-/// Configure I2S peripheral for INMP441 (Philips standard, left or right channel).
-/// Called once at boot from the embassy init path.
-pub fn configure_i2s_for_inmp441() {
-    // Pins (example — adjust to actual PCB):
-    // BCLK / SCK, WS / LRCLK, DIN / SD
-    // Sample rate target ~16 kHz for voice/impulse balance vs CPU load.
 }

@@ -9,17 +9,16 @@ nb = "1.1"
 heapless = "0.8"
 byteorder = { version = "1.5", default-features = false }
 
-# Embassy / ESP32-C3 stack (versions are indicative; pin exact ones during bring-up)
-# embassy-executor = { version = "0.6", features = ["task-arena-size-32768"] }
-# embassy-time = { version = "0.3", features = ["generic-queue-8"] }
-# embassy-sync = "0.6"
-# esp-hal = { version = "0.21", features = ["esp32c3", "async"] }
-# esp-backtrace = { version = "0.14", features = ["esp32c3", "panic-handler", "exception-handler", "println"] }
-# esp-println = { version = "0.12", features = ["esp32c3"] }
-# embedded-io-async = "0.6"
-
-# Lightweight DSP helpers (add when needed)
-# microfft = "0.5"
+# Embassy + ESP32-C3 (indicative versions for 2025/2026 embassy-esp ecosystem).
+# Run `espup install` and set the target. Exact semver may need adjustment at bring-up.
+embassy-executor = { version = "0.6", features = ["task-arena-size-32768", "arch-riscv32", "executor-thread"] }
+embassy-time = { version = "0.3", features = ["generic-queue-8"] }
+embassy-sync = "0.6"
+esp-hal = { version = "0.21", features = ["esp32c3", "async", "embassy"] }
+esp-backtrace = { version = "0.14", features = ["esp32c3", "panic-handler", "exception-handler", "println"] }
+esp-println = { version = "0.12", features = ["esp32c3"] }
+embedded-io-async = "0.6"
+static_cell = "2"
 
 [profile.release]
 opt-level = "s"
@@ -29,6 +28,5 @@ codegen-units = 1
 [profile.dev]
 opt-level = 1
 
-# Target note:
-# cargo build --target riscv32imc-unknown-none-elf
-# Requires espup / probe-rs / embassyc toolchain setup.
+# Build with:
+# cargo build --target riscv32imc-unknown-none-elf --release
