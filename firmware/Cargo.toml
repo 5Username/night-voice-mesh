@@ -1,0 +1,12 @@
+[package]
+name = "night-voice-node"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Placeholder. Real targets will be added once MCU family is selected.
+# Examples of crates that may appear later: embedded-hal, embassy, rustfft or microfft, etc.
+
+[profile.release]
+opt-level = "s"
+lto = true

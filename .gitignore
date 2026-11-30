@@ -1,0 +1,24 @@
+# Rust
+/firmware/target/
+**/*.rs.bk
+
+# Go
+/mesh-relay/bin/
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Next
+/dashboard/node_modules/
+/dashboard/.next/
+/dashboard/out/
+
+# General
+.env
+.env.*
+*.log
+.DS_Store

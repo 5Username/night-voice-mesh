@@ -1,0 +1,6 @@
+# Python ML / training / export pipeline
+# Exact versions pinned later.
+numpy
+scipy
+# scikit-learn or equivalent for classical models
+# onnx or tflite converters once target is chosen
