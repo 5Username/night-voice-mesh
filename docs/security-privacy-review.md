@@ -1,23 +1,20 @@
-# Security & Privacy Review — Updated Cycle 6
+# Security & Privacy Review — Cycle 7
 
-## New controls added this cycle
-- Fixed-window rate limiting on API (per key / IP hash)
-- Hard request body size limit (metadata-scale only)
-- Structured audit log (status, action, truncated key hash, IP hash)
-- Leaflet map is client-side and displays only metadata already stored
-- Dashboard page carries explicit production-protection warning
+## Controls added this cycle
+- Next.js middleware login gate for dashboard UI (`DASHBOARD_PASSWORD`)
+- Sliding-window duty-cycle guard structure in firmware (limits intentionally left as placeholders to be filled from real regulations / measurements)
+- Rate limit and audit log moved to Vercel KV when configured
+- End-to-end test plan published
 
-## Prior controls (still in force)
-- No raw audio path
-- API rejects audio-like fields
-- Timing-safe API key verification, fail-closed
+## Standing controls
+- No raw audio path; API rejects audio-like fields
+- Timing-safe API key auth, fail-closed
 - Night-mode sampling gate
-- Non-semantic feature vectors
-- Open design for external audit
+- Non-semantic features only
+- Open design
 
-## Remaining recommendations
-1. Move rate limiter and audit log to durable store (Upstash / KV).
-2. Add Next.js middleware or proper session auth for the dashboard UI itself.
-3. Complete third-party privacy review before field pilots.
-4. Measure and enforce real regional LoRa duty-cycle limits in firmware.
-5. Physical node hardening and placement policy documentation.
+## Open recommendations
+1. Replace structural duty-cycle numbers with jurisdiction-specific measured limits before any radio transmission in the field.
+2. Add CSRF protection / same-site hardening review for the cookie session.
+3. External privacy review before pilot deployments.
+4. Physical security policy for nodes.

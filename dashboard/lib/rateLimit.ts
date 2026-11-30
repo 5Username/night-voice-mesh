@@ -1,20 +1,40 @@
-// Simple fixed-window rate limiter (per API key / IP hash).
-// For production consider Upstash Ratelimit or Vercel KV-backed sliding window.
+// Rate limiter — prefers Vercel KV when configured.
 
-type Entry = { count: number; resetAt: number };
+const WINDOW_SEC = 60;
+const MAX_REQUESTS = 60;
 
-const g = globalThis as unknown as { __nvm_rl?: Map<string, Entry> };
-if (!g.__nvm_rl) g.__nvm_rl = new Map();
+async function getKv() {
+  try {
+    if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
+      const { kv } = await import("@vercel/kv");
+      return kv;
+    }
+  } catch {}
+  return null;
+}
 
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 60; // scaffold default
+// Process-local fallback
+const mem = new Map<string, { count: number; resetAt: number }>();
 
-export function checkRateLimit(key: string): { ok: boolean; remaining: number } {
+export async function checkRateLimit(key: string): Promise<{ ok: boolean; remaining: number }> {
+  const kv = await getKv();
   const now = Date.now();
-  let entry = g.__nvm_rl!.get(key);
+
+  if (kv) {
+    const rk = `nvm:rl:${key}`;
+    const count = await kv.incr(rk);
+    if (count === 1) {
+      await kv.expire(rk, WINDOW_SEC);
+    }
+    const remaining = Math.max(0, MAX_REQUESTS - count);
+    return { ok: count <= MAX_REQUESTS, remaining };
+  }
+
+  // Memory fallback
+  let entry = mem.get(key);
   if (!entry || entry.resetAt <= now) {
-    entry = { count: 0, resetAt: now + WINDOW_MS };
-    g.__nvm_rl!.set(key, entry);
+    entry = { count: 0, resetAt: now + WINDOW_SEC * 1000 };
+    mem.set(key, entry);
   }
   entry.count += 1;
   const remaining = Math.max(0, MAX_REQUESTS - entry.count);

@@ -1,12 +1,61 @@
 // SX1262 LoRa client — metadata packets only.
-// Includes structural airtime estimation and duty-cycle guard hooks.
-// No performance numbers are claimed; constants are placeholders for measurement.
+// Sliding-window duty-cycle accounting (structure only — no regulatory limits invented).
 
 use crate::packet::EventPacket;
 use byteorder::{ByteOrder, LittleEndian};
 use heapless::Vec;
 
-/// Serialize metadata into a compact frame.
+/// Sliding window of recent transmission airtime.
+/// Window length and maximum airtime must be set from regional regulations
+/// and real measurements before field use. Defaults here are structural only.
+pub struct DutyCycleGuard {
+    /// Circular buffer of (timestamp_ms, airtime_ms) samples
+    entries: Vec<(u64, u32), 32>,
+    /// Window length in ms (placeholder — replace with real value)
+    window_ms: u64,
+    /// Max cumulative airtime inside the window (placeholder — replace with real limit)
+    max_airtime_ms: u32,
+}
+
+impl DutyCycleGuard {
+    pub fn new() -> Self {
+        DutyCycleGuard {
+            entries: Vec::new(),
+            window_ms: 3_600_000, // 1 h structural default — NOT a claim
+            max_airtime_ms: 36_000, // structural 1% of 1 h — NOT a regulatory claim
+        }
+    }
+
+    /// Record a transmission and return whether it was allowed.
+    pub fn try_transmit(&mut self, now_ms: u64, airtime_ms: u32) -> bool {
+        // Drop entries outside the window
+        while let Some(&(ts, _)) = self.entries.first() {
+            if now_ms.saturating_sub(ts) > self.window_ms {
+                self.entries.remove(0);
+            } else {
+                break;
+            }
+        }
+
+        let used: u32 = self.entries.iter().map(|(_, a)| *a).sum();
+        if used.saturating_add(airtime_ms) > self.max_airtime_ms {
+            return false;
+        }
+
+        if self.entries.len() == self.entries.capacity() {
+            self.entries.remove(0);
+        }
+        let _ = self.entries.push((now_ms, airtime_ms));
+        true
+    }
+}
+
+static mut GUARD: DutyCycleGuard = DutyCycleGuard {
+    entries: Vec::new(),
+    window_ms: 3_600_000,
+    max_airtime_ms: 36_000,
+};
+
 pub fn serialize_packet(pkt: &EventPacket) -> Vec<u8, 64> {
     let mut buf: Vec<u8, 64> = Vec::new();
     let _ = buf.extend_from_slice(&pkt.node_id.to_le_bytes());
@@ -32,45 +81,27 @@ pub fn serialize_packet(pkt: &EventPacket) -> Vec<u8, 64> {
     buf
 }
 
-/// Placeholder airtime estimate in milliseconds for a given payload length.
-/// Real implementation must use the SX1262 symbol time formulas for the
-/// chosen SF / BW / CR and local regulatory limits. Do not treat this as accurate.
+/// Structural airtime estimate. Replace with SX1262 symbol-time calculation
+/// for the chosen SF/BW/CR before any regulatory compliance work.
 pub fn estimate_airtime_ms(payload_len: usize) -> u32 {
-    // Structural placeholder only — replace with measured / calculated value.
     20 + (payload_len as u32) * 2
-}
-
-/// Duty-cycle / airtime guard.
-/// Returns true if transmission is currently allowed.
-/// Real version tracks a sliding window of recent airtime against the
-/// regional limit (e.g. 1% or 10% depending on band and jurisdiction).
-pub fn duty_cycle_allows(_airtime_ms: u32) -> bool {
-    // Scaffold: always allow. Replace with real accounting before field use.
-    true
 }
 
 pub fn send_metadata_packet(pkt: &EventPacket) -> Result<(), ()> {
     let frame = serialize_packet(pkt);
     let airtime = estimate_airtime_ms(frame.len());
-    if !duty_cycle_allows(airtime) {
-        return Err(()); // defer / drop according to policy
+    let now_ms = 0u64; // TODO: replace with embassy_time or RTC millis
+
+    // Safety: single-threaded embassy executor assumed for this scaffold
+    let allowed = unsafe { GUARD.try_transmit(now_ms, airtime) };
+    if !allowed {
+        return Err(());
     }
-    // TODO: actual SX1262 SPI sequence:
-    //  - wait BUSY
-    //  - write buffer
-    //  - set packet params
-    //  - TX
-    //  - wait PCDE / timeout
-    //  - clear IRQs
+
+    // TODO: SX1262 SPI TX sequence
     let _ = frame;
-    let _ = airtime;
     Ok(())
 }
 
-pub fn init_sx1262() {
-    // SPI, NSS, BUSY, DIO1, RESET configuration
-}
-
-pub fn radio_sleep() {
-    // SX1262 SetSleep
-}
+pub fn init_sx1262() {}
+pub fn radio_sleep() {}

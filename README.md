@@ -4,27 +4,24 @@ Privacy-preserving solar-powered acoustic event mesh for authorized community se
 
 **No continuous audio. Metadata only. Open by design.**
 
-## Hardware
-ESP32-C3 · INMP441 · SX1262
+## Cycle 7 status
+- Dashboard login gate (middleware + `/login`)
+- Sliding-window duty-cycle accounting in firmware (structural)
+- Five KiCad schematic sheet notes (MCU, Audio, Radio, Power, Sensors)
+- Rate limit + audit log prefer Vercel KV
+- End-to-end test plan: synthetic metadata → API → map
 
-## Cycle 6 status
-- Full Leaflet map (OpenStreetMap) + event table
-- SX1262 driver structure with airtime estimate + duty-cycle guard hooks
-- Expanded KiCad schematic sheets plan + PCB outline
-- API: rate limiting, body size limit, structured audit logging
-- Security/privacy review updated
-
-## Quick start (dashboard)
+## Quick start
 ```bash
 cd dashboard
 npm install
-NVM_API_KEY=devkey npm run dev
+NVM_API_KEY=devkey DASHBOARD_PASSWORD=devpass npm run dev
 ```
+
+See [docs/e2e-test-plan.md](docs/e2e-test-plan.md) for verification steps.
 
 ## Docs
 - [Architecture](docs/architecture.md)
 - [Privacy & Dual-Use](docs/privacy-and-dual-use.md)
 - [Security & Privacy Review](docs/security-privacy-review.md)
-
-## License
-See LICENSE.
+- [E2E Test Plan](docs/e2e-test-plan.md)
