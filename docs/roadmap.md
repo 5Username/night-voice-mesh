@@ -1,17 +1,22 @@
-# Phased Roadmap
+# Roadmap
 
-Phase 0 — Charter, privacy/dual-use, repo skeleton.
+**Completed through Cycle 8 (software)**
+- Multi-language scaffold (Rust, Go, Python, TypeScript)
+- Privacy-by-design architecture and review documents
+- Operator dashboard with Leaflet map, API-key auth, UI login gate
+- Rate limiting, body-size limits, audit logging (KV-capable)
+- Go DTN with scoring, custody ACK, unit tests, gateway to API
+- Synthetic event injector and local functional demo path
+- KiCad netlist + five schematic sheet specifications + PCB outline
+- Firmware embassy skeleton, I2S contract, SX1262 structure, sliding-window duty-cycle guard
 
-Phase 1 — Minimal Rust DSP + metadata output.
+**Remaining for a field pilot**
+- Real ESP32-C3 bring-up with INMP441 sampling and measured power
+- Real SX1262 driver + jurisdiction-correct duty-cycle limits
+- Drawn & ERC-clean KiCad schematic + first PCB spin
+- Authorized acoustic dataset + trained on-device classifier
+- External privacy / dual-use review
+- Enclosure + solar mechanical prototype
+- Local radio regulatory compliance check
 
-Phase 2 — On-device classifier + confidence gating.
-
-Phase 3 — Go DTN mesh + store-and-forward.
-
-Phase 4 — Solar/enclosure notes + night-mode.
-
-**Phase 5 (current direction)** — Deep firmware bring-up (embassy-esp, I2S, SX1262 TX), durable operator API, KiCad netlist, DTN tests/simulation.
-
-Phase 6 — Open-hardware release candidate + external privacy review.
-
-No performance, detection-rate, range, or power figures are claimed until measured under authorized conditions.
+No detection-rate, range, or power figures are claimed until measured under authorized conditions.
