@@ -1,60 +1,47 @@
-// SX1262 LoRa client — metadata packets only.
-// Sliding-window duty-cycle accounting (structure only — no regulatory limits invented).
+// Radio façade: serialization + duty-cycle guard + SX1262 TX
+// Regulatory limits must be supplied by the integrator for the target band/region.
 
 use crate::packet::EventPacket;
+use crate::sx1262::{LoRaConfig, Sx1262};
 use byteorder::{ByteOrder, LittleEndian};
 use heapless::Vec;
 
-/// Sliding window of recent transmission airtime.
-/// Window length and maximum airtime must be set from regional regulations
-/// and real measurements before field use. Defaults here are structural only.
 pub struct DutyCycleGuard {
-    /// Circular buffer of (timestamp_ms, airtime_ms) samples
     entries: Vec<(u64, u32), 32>,
-    /// Window length in ms (placeholder — replace with real value)
     window_ms: u64,
-    /// Max cumulative airtime inside the window (placeholder — replace with real limit)
     max_airtime_ms: u32,
 }
 
 impl DutyCycleGuard {
-    pub fn new() -> Self {
+    /// Create a guard. `window_ms` and `max_airtime_ms` MUST come from
+    /// the applicable regional regulation and measured airtime, not from defaults.
+    pub fn new(window_ms: u64, max_airtime_ms: u32) -> Self {
         DutyCycleGuard {
             entries: Vec::new(),
-            window_ms: 3_600_000, // 1 h structural default — NOT a claim
-            max_airtime_ms: 36_000, // structural 1% of 1 h — NOT a regulatory claim
+            window_ms,
+            max_airtime_ms,
         }
     }
 
-    /// Record a transmission and return whether it was allowed.
     pub fn try_transmit(&mut self, now_ms: u64, airtime_ms: u32) -> bool {
-        // Drop entries outside the window
         while let Some(&(ts, _)) = self.entries.first() {
             if now_ms.saturating_sub(ts) > self.window_ms {
-                self.entries.remove(0);
+                let _ = self.entries.remove(0);
             } else {
                 break;
             }
         }
-
         let used: u32 = self.entries.iter().map(|(_, a)| *a).sum();
         if used.saturating_add(airtime_ms) > self.max_airtime_ms {
             return false;
         }
-
         if self.entries.len() == self.entries.capacity() {
-            self.entries.remove(0);
+            let _ = self.entries.remove(0);
         }
         let _ = self.entries.push((now_ms, airtime_ms));
         true
     }
 }
-
-static mut GUARD: DutyCycleGuard = DutyCycleGuard {
-    entries: Vec::new(),
-    window_ms: 3_600_000,
-    max_airtime_ms: 36_000,
-};
 
 pub fn serialize_packet(pkt: &EventPacket) -> Vec<u8, 64> {
     let mut buf: Vec<u8, 64> = Vec::new();
@@ -81,27 +68,35 @@ pub fn serialize_packet(pkt: &EventPacket) -> Vec<u8, 64> {
     buf
 }
 
-/// Structural airtime estimate. Replace with SX1262 symbol-time calculation
-/// for the chosen SF/BW/CR before any regulatory compliance work.
-pub fn estimate_airtime_ms(payload_len: usize) -> u32 {
-    20 + (payload_len as u32) * 2
+/// Airtime estimation must be replaced with the real SX1262 formula
+/// for the configured SF / BW / CR before field use.
+pub fn estimate_airtime_ms(payload_len: usize, _cfg: &LoRaConfig) -> u32 {
+    20 + (payload_len as u32) * 2 // structural only
 }
 
-pub fn send_metadata_packet(pkt: &EventPacket) -> Result<(), ()> {
-    let frame = serialize_packet(pkt);
-    let airtime = estimate_airtime_ms(frame.len());
-    let now_ms = 0u64; // TODO: replace with embassy_time or RTC millis
+pub struct Radio {
+    pub sx: Sx1262,
+    pub guard: DutyCycleGuard,
+}
 
-    // Safety: single-threaded embassy executor assumed for this scaffold
-    let allowed = unsafe { GUARD.try_transmit(now_ms, airtime) };
-    if !allowed {
-        return Err(());
+impl Radio {
+    pub fn new(cfg: LoRaConfig, window_ms: u64, max_airtime_ms: u32) -> Self {
+        Radio {
+            sx: Sx1262::new(cfg),
+            guard: DutyCycleGuard::new(window_ms, max_airtime_ms),
+        }
     }
 
-    // TODO: SX1262 SPI TX sequence
-    let _ = frame;
-    Ok(())
-}
+    pub fn init(&mut self) -> Result<(), ()> {
+        self.sx.init()
+    }
 
-pub fn init_sx1262() {}
-pub fn radio_sleep() {}
+    pub fn send_metadata(&mut self, pkt: &EventPacket, now_ms: u64) -> Result<(), ()> {
+        let frame = serialize_packet(pkt);
+        let airtime = estimate_airtime_ms(frame.len(), &self.sx.config);
+        if !self.guard.try_transmit(now_ms, airtime) {
+            return Err(()); // duty-cycle limited
+        }
+        self.sx.transmit(&frame)
+    }
+}
